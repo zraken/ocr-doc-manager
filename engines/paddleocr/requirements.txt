@@ -1,0 +1,9 @@
+fastapi==0.166.0
+uvicorn==0.56.0
+pillow==13.0.0
+# paddlex 3.8 requires numpy<2.4
+numpy==2.3.5
+opencv-python-headless==5.1.0.95
+paddlepaddle==3.3.1
+paddleocr==3.8.0
+httpx==0.29.0

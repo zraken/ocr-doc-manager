@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Annotate {{ document.original_name }} - Document Manager{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow"><a href="/dataset/{{ document.uid }}">{{ document.original_name }}</a> / annotation</p>
+    <h1>Verified record{% if readonly_version %} <small class="badge">viewing v{{ annotation_version }}</small>{% endif %}</h1>
+  </div>
+  <div class="page-actions">
+    <span class="status-pill st-{{ document.annotation_status }}">{{ document.annotation_status }}</span>
+    <select onchange="if (this.value) location.href='/dataset/{{ document.uid }}/annotate?version=' + this.value">
+      <option value="">latest</option>
+      {% for v in versions %}<option value="{{ v.version }}" {{ 'selected' if readonly_version and v.version == annotation_version }}>v{{ v.version }} ({{ v.status }})</option>{% endfor %}
+    </select>
+  </div>
+</div>
+
+{% if readonly_version %}
+<div class="notice">
+  You are viewing a historical version. Saving creates a new version on top of the latest.
+  <a class="link" href="/dataset/{{ document.uid }}/annotate">Back to latest</a>
+</div>
+{% endif %}
+
+<form method="post" action="/dataset/{{ document.uid }}/annotate" class="annotate-layout">
+  <aside class="preview-pane">
+    {% for p in document.pages %}
+    <figure>
+      <img src="/media/{{ p.image_path }}" alt="page {{ p.page_number }}">
+      <figcaption class="mono">page {{ p.page_number }} · {{ p.width }}x{{ p.height }}</figcaption>
+    </figure>
+    {% endfor %}
+    <p class="hint">Transcribe exactly what is printed. Do not use another OCR engine's output as the record.</p>
+  </aside>
+
+  <div class="annotate-form">
+    <section class="card">
+      <h2>Full text</h2>
+      <label class="sr-only" for="full_text">Full text</label>
+      <textarea id="full_text" name="full_text" rows="16" class="mono" spellcheck="false">{{ annotation.full_text if annotation else '' }}</textarea>
+    </section>
+
+    {% for group, fields in fields_by_group.items() %}
+    <section class="card">
+      <h2>{{ group }}</h2>
+      <div class="form-grid">
+        {% for f in fields %}
+        <label class="{{ 'span-2' if f.type == 'textarea' }}">
+          {{ f.label }}
+          {% if f.type == 'textarea' %}
+          <textarea name="field_{{ f.key }}" rows="2" placeholder="{{ f.placeholder or '' }}">{{ (annotation.fields.get(f.key, '') if annotation and annotation.fields else '') }}</textarea>
+          {% else %}
+          <input type="text" name="field_{{ f.key }}" value="{{ (annotation.fields.get(f.key, '') if annotation and annotation.fields else '') }}" placeholder="{{ f.placeholder or '' }}">
+          {% endif %}
+          <span class="illegible"><input type="checkbox" name="illegible_{{ f.key }}" {{ 'checked' if f.key in illegible }}> printed but unreadable</span>
+        </label>
+        {% endfor %}
+      </div>
+    </section>
+    {% endfor %}
+
+    {% if line_items_enabled %}
+    <section class="card">
+      <h2>Line items</h2>
+      <table class="data line-items" id="line-items">
+        <thead><tr><th>Description</th><th>Qty</th><th>Unit price</th><th>Extended</th><th></th></tr></thead>
+        <tbody>
+          {% for item in line_items %}
+          <tr>
+            <td><input type="text" name="item_description" value="{{ item.description }}"></td>
+            <td><input type="text" name="item_quantity" value="{{ item.quantity }}"></td>
+            <td><input type="text" name="item_unit_price" value="{{ item.unit_price }}"></td>
+            <td><input type="text" name="item_extended_price" value="{{ item.extended_price }}"></td>
+            <td><button type="button" class="btn tiny" onclick="this.closest('tr').remove()">x</button></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <button type="button" class="btn tiny" onclick="addRow()">+ add line item</button>
+    </section>
+    {% endif %}
+
+    <section class="card">
+      <h2>Review</h2>
+      <div class="form-grid">
+        <label>Status
+          <select name="status">
+            {% for s in statuses %}<option value="{{ s }}" {{ 'selected' if annotation and annotation.status == s else ('selected' if (not annotation and s == 'draft') else '') }}>{{ s }}</option>{% endfor %}
+          </select>
+        </label>
+        <label>Change note
+          <input type="text" name="change_note" placeholder="what changed and why">
+        </label>
+      </div>
+      <p class="hint">Only mark a document <b>verified</b> after comparing every critical number against the image.</p>
+      <button class="btn primary" type="submit">Save as new version</button>
+    </section>
+  </div>
+</form>
+
+<template id="row-template">
+  <tr>
+    <td><input type="text" name="item_description" value=""></td>
+    <td><input type="text" name="item_quantity" value=""></td>
+    <td><input type="text" name="item_unit_price" value=""></td>
+    <td><input type="text" name="item_extended_price" value=""></td>
+    <td><button type="button" class="btn tiny" onclick="this.closest('tr').remove()">x</button></td>
+  </tr>
+</template>
+<script>
+function addRow() {
+  const tpl = document.getElementById('row-template');
+  const row = tpl.content.firstElementChild.cloneNode(true);
+  document.querySelector('#line-items tbody').appendChild(row);
+}
+</script>
+{% endblock %}

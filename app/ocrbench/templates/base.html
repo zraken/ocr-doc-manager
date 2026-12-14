@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Document Manager{% endblock %}</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">
+      <span class="brand-mark">OCR</span>
+      <span class="brand-text">Document Manager</span>
+    </a>
+    <nav>
+      <a href="/" class="active">Dashboard</a>
+      <a href="/dataset">Dataset</a>
+      <a href="/inbox">Inbox</a>
+      <a href="/library">Library</a>
+      <a href="/vehicles">Vehicles</a>
+      <a href="/annotate">Annotate</a>
+    </nav>
+    <div class="status">
+      <span class="dot"></span> v{{ app_version }} · <a href="/logout">sign out</a>
+    </div>
+  </header>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+  <footer>
+    Self-hosted OCR evaluation &middot; local-first &middot; results are measured, never estimated
+  </footer>
+</body>
+</html>

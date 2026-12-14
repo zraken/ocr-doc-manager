@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Inbox - Document Manager{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Document Manager</p>
+    <h1>Inbox</h1>
+  </div>
+</div>
+
+<section class="card">
+  <h2>Import documents</h2>
+  <form method="post" action="/dataset/upload" enctype="multipart/form-data" class="form-grid">
+    <label>Files<input type="file" name="files" multiple required accept="image/*,.pdf,.heic"></label>
+    <label>Category
+      <select name="category">
+        <option value="auto">Auto (classify after OCR)</option>
+        {% for c in categories %}<option value="{{ c.key }}">{{ c.label }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Source name<input type="text" name="source_name" placeholder="e.g. receipts-scan"></label>
+    <div class="span-2"><button class="btn primary" type="submit">Upload</button></div>
+  </form>
+  <p class="hint">CLI equivalent: <span class="mono">python -m ocrbench.cli import-folder --path /data/tmp/inbox --category receipt --auto-classify</span></p>
+</section>
+
+<section class="card">
+  <div class="page-head">
+    <div>
+      <h2>Needs processing or review</h2>
+      <p class="hint">{{ pending_ocr }} waiting for OCR, {{ awaiting_review }} awaiting review.</p>
+    </div>
+    <form method="post" action="/inbox/process-all" class="page-actions">
+      <select name="engine">
+        {% for e in engines %}<option value="{{ e }}" {{ 'selected' if e == 'doctr' }}>{{ e }}</option>{% endfor %}
+      </select>
+      <label class="check"><input type="checkbox" name="classify"> classify</label>
+      <button class="btn primary" type="submit">Process all pending</button>
+    </form>
+    <form id="bulk-approve" method="post" action="/inbox/bulk-approve" class="page-actions">
+      <button class="btn" type="submit">Approve selected drafts</button>
+    </form>
+  </div>
+
+  {% if documents %}
+  <table class="data">
+    <thead><tr><th></th><th>Document</th><th>Category</th><th>OCR</th><th>Review</th><th>Extracted</th><th>Actions</th></tr></thead>
+    <tbody>
+      {% for d in documents %}
+      {% set a = annotations[d.id] %}
+      <tr>
+        <td>{% if a and a.status in ('draft', 'needs_review') %}<input type="checkbox" name="ids" value="{{ d.id }}" form="bulk-approve">{% endif %}</td>
+        <td><a class="link mono" href="/documents/{{ d.uid }}">{{ d.original_name }}</a></td>
+        <td>{{ d.category }}</td>
+        <td><span class="status-pill st-{{ d.ocr_status }}">{{ d.ocr_status }}</span>{% if d.processing_error %} <span class="mono small">{{ d.processing_error[:80] }}</span>{% endif %}</td>
+        <td><span class="status-pill st-{{ d.annotation_status }}">{{ d.annotation_status }}</span></td>
+        <td class="mono small">{{ (a.fields.get('vendor_name') if a and a.fields else '') or '-' }} {{ (a.fields.get('total') if a and a.fields else '') or '' }}</td>
+        <td>
+          <form method="post" action="/documents/{{ d.uid }}/process" class="inline-form">
+            <input type="hidden" name="engine" value="doctr">
+            <button class="btn" type="submit">{{ 'Reprocess' if d.ocr_status == 'done' else 'Process' }}</button>
+          </form>
+          <a class="link" href="/dataset/{{ d.uid }}/annotate">Review</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty">Inbox is clear. New imports appear here for OCR and review.</p>
+  {% endif %}
+</section>
+{% endblock %}

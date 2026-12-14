@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - Document Manager{% endblock %}
+{% block content %}
+<section class="hero">
+  <div>
+    <p class="eyebrow">Document Manager</p>
+    <h1>Your documents, processed and reviewed.</h1>
+    <p class="lede">
+      Documents arrive by upload, folder, or the Android client. docTR OCR runs automatically,
+      fields are extracted as a draft, and nothing becomes the record until a human approves it.
+    </p>
+  </div>
+  <dl class="hero-stats">
+    <div><dt>Documents</dt><dd>{{ total_docs }}</dd></div>
+    <div><dt>Verified</dt><dd>{{ verified }}</dd></div>
+    <div><dt>Awaiting review</dt><dd>{{ awaiting_review }}</dd></div>
+    <div><dt>Pending OCR</dt><dd>{{ pending_ocr }}{% if failed_ocr %} <small>({{ failed_ocr }} failed)</small>{% endif %}</dd></div>
+  </dl>
+</section>
+
+<section class="grid">
+  <article class="card">
+    <h2>By category</h2>
+    {% if total_docs %}
+    <table class="data">
+      <thead><tr><th>Category</th><th class="num">Count</th><th>Share</th></tr></thead>
+      <tbody>
+        {% for c in categories %}
+        <tr>
+          <td><a class="link" href="/library?category={{ c.key }}">{{ c.label }}</a></td>
+          <td class="num">{{ c.count }}</td>
+          <td><div class="bar"><span style="width: {{ ((c.count / total_docs * 100) if total_docs else 0) | round(1) }}%"></span></div></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="empty">No documents yet. Import from the <a class="link" href="/inbox">inbox</a> to get started.</p>
+    {% endif %}
+  </article>
+
+  <article class="card">
+    <h2>Recent documents</h2>
+    {% if recent %}
+    <table class="data">
+      <thead><tr><th>Document</th><th>Category</th><th>OCR</th><th>Review</th></tr></thead>
+      <tbody>
+        {% for d in recent %}
+        <tr>
+          <td><a class="link mono" href="/documents/{{ d.uid }}">{{ d.original_name }}</a></td>
+          <td>{{ d.category }}</td>
+          <td><span class="status-pill st-{{ d.ocr_status }}">{{ d.ocr_status }}</span></td>
+          <td><span class="status-pill st-{{ d.annotation_status }}">{{ d.annotation_status }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p><a class="btn" href="/library">Open library</a> <a class="btn ghost" href="/inbox">Go to inbox</a></p>
+    {% else %}
+    <p class="empty">Nothing imported yet.</p>
+    {% endif %}
+    <p class="hint">Disk free: {{ disk_free_gb }} GB</p>
+  </article>
+</section>
+{% endblock %}

@@ -1,0 +1,36 @@
+.env
+*.pyc
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Runtime state (datasets, models, results are large; keep structure, not content)
+data/db/*.sqlite3
+data/db/*.sqlite3-*
+data/originals/*
+data/processed/*
+data/manifests/*.json
+data/tmp/
+!data/originals/.gitkeep
+!data/processed/.gitkeep
+!data/manifests/.gitkeep
+models/*
+!models/.gitkeep
+results/raw/*
+results/metrics/*
+results/reports/*
+!results/raw/.gitkeep
+!results/metrics/.gitkeep
+!results/reports/.gitkeep
+
+# Backups
+backups/
+*.tar.gz
+
+# Android build
+android/local.properties
+android/.gradle/
+android/**/build/
+*.apk

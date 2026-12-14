@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Import result - Document Manager{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Import</p>
+    <h1>{{ imported }} imported, {{ duplicates }} duplicate, {{ errors }} failed</h1>
+  </div>
+  <div class="page-actions"><a class="btn" href="/dataset">Back to dataset</a></div>
+</div>
+<table class="data">
+  <thead><tr><th>File</th><th>Status</th><th>Detail</th><th></th></tr></thead>
+  <tbody>
+    {% for r in results %}
+    <tr>
+      <td class="mono">{{ r.file }}</td>
+      <td><span class="status-pill st-{{ r.status }}">{{ r.status }}</span></td>
+      <td>{{ r.message or '' }}</td>
+      <td>{% if r.get('uid') %}<a class="link" href="/dataset/{{ r.uid }}">open</a>{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

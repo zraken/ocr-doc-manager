@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}{{ document.original_name }} - Document Manager{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow"><a href="/library">Library</a> / {{ category_label }}</p>
+    <h1 class="mono small-h1">{{ document.original_name }}</h1>
+  </div>
+  <div class="page-actions">
+    <span class="status-pill st-{{ document.ocr_status }}">OCR {{ document.ocr_status }}</span>
+    <span class="status-pill st-{{ document.annotation_status }}">{{ document.annotation_status }}</span>
+    <a class="btn" href="/dataset/{{ document.uid }}">Dataset view</a>
+    <a class="btn primary" href="/dataset/{{ document.uid }}/annotate">Review extraction</a>
+  </div>
+</div>
+
+{% if document.processing_error %}<div class="notice">{{ document.processing_error }}</div>{% endif %}
+
+<section class="detail-grid">
+  <article class="card preview-card">
+    <h2>Original</h2>
+    <div class="preview-pages">
+      {% for p in document.pages %}
+      <figure>
+        <a href="/media/{{ p.image_path }}" target="_blank" rel="noopener">
+          <img loading="lazy" src="/media/{{ p.image_path }}" alt="page {{ p.page_number }}">
+        </a>
+        <figcaption class="mono">page {{ p.page_number }} · {{ p.width }}x{{ p.height }}</figcaption>
+      </figure>
+      {% endfor %}
+    </div>
+    <form method="post" action="/documents/{{ document.uid }}/process" class="form-grid">
+      <label>Engine
+        <select name="engine">
+          {% for e in engines %}<option value="{{ e }}" {{ 'selected' if e == 'doctr' }}>{{ e }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" name="classify" {% if 'auto_classify' in (document.difficulty_tags or []) %}checked{% endif %}> classify after OCR</label>
+      <div class="span-2"><button class="btn" type="submit">{{ 'Reprocess' if document.ocr_status == 'done' else 'Process with OCR' }}</button></div>
+    </form>
+  </article>
+
+  <div class="stack">
+    <article class="card">
+      <h2>Extracted fields</h2>
+      {% if annotation %}
+      <dl class="kv">
+        {% for key, value in annotation.fields.items() %}
+        <div><dt>{{ key }}</dt><dd class="mono">{{ value }}</dd></div>
+        {% endfor %}
+      </dl>
+      <p class="hint">Source: <span class="mono">{{ annotation.source }}</span> · version {{ annotation.version }} · {{ annotation.status }}</p>
+      {% if classification %}
+      <dl class="kv">
+        <div><dt>Classification</dt><dd>{{ classification.category }} (score {{ classification.score }})</dd></div>
+        <div><dt>Signals</dt><dd class="mono small">{{ classification.signals | join(', ') or 'none' }}</dd></div>
+      </dl>
+      {% endif %}
+      {% else %}
+      <p class="empty">No extraction yet. Process the document to run OCR and extraction.</p>
+      {% endif %}
+    </article>
+
+    {% if annotation and annotation.line_items %}
+    <article class="card">
+      <h2>Line items</h2>
+      <table class="data">
+        <thead><tr><th>Description</th><th class="num">Qty</th><th class="num">Extended price</th></tr></thead>
+        <tbody>
+          {% for item in annotation.line_items %}
+          <tr>
+            <td>{{ item.description }}</td>
+            <td class="num">{{ item.quantity }}</td>
+            <td class="num mono">{{ item.extended_price }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </article>
+    {% endif %}
+
+    <article class="card">
+      <h2>OCR text</h2>
+      {% if ocr_text %}
+      <pre class="ocr-text">{{ ocr_text }}</pre>
+      {% else %}
+      <p class="empty">No OCR output yet. Auto uploads are queued automatically; if this stays pending, use Process with OCR.</p>
+      {% endif %}
+      {% if ocr_results %}
+      <p class="hint">{{ ocr_results|length }} OCR pass(es), latest engine: <span class="mono">{{ ocr_results[0].engine }} {{ ocr_results[0].engine_version or '' }}</span></p>
+      {% endif %}
+    </article>
+  </div>
+</section>
+{% endblock %}

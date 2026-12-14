@@ -1,0 +1,5 @@
+fastapi==0.166.0
+uvicorn==0.56.0
+pillow==13.0.0
+pytesseract==0.3.13
+httpx==0.29.0

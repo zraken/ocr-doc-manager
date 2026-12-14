@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Dataset - Document Manager{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Dataset</p>
+    <h1>{{ total }} document{{ '' if total == 1 else 's' }}</h1>
+  </div>
+  <div class="page-actions">
+    <a class="btn" href="/dataset/export.csv">Export CSV</a>
+    <a class="btn" href="/dataset/export.json">Export JSON</a>
+    <a class="btn primary" href="#upload">Import</a>
+  </div>
+</div>
+
+<section class="card">
+  <h2>Composition</h2>
+  <div class="composition">
+    {% for c in categories %}
+    <a class="comp-item" href="/dataset?category={{ c.key }}">
+      <span class="comp-label">{{ c.label }}</span>
+      <span class="comp-count">{{ per_category.get(c.key, 0) }}<small>/{{ c.target }}</small></span>
+      <span class="bar"><span style="width: {{ [ (per_category.get(c.key, 0) / c.target * 100) if c.target else 0, 100 ] | min }}%"></span></span>
+    </a>
+    {% endfor %}
+  </div>
+  <div class="splits">
+    {% for s in statuses %}<span class="chip">{{ s }} <b>{{ per_status.get(s, 0) }}</b></span>{% endfor %}
+  </div>
+</section>
+
+<form class="filters" method="get" action="/dataset">
+  <select name="category">
+    <option value="">All categories</option>
+    {% for c in categories %}<option value="{{ c.key }}" {{ 'selected' if filters.category == c.key }}>{{ c.label }}</option>{% endfor %}
+  </select>
+  <select name="status">
+    <option value="">Any status</option>
+    {% for s in statuses %}<option value="{{ s }}" {{ 'selected' if filters.status == s }}>{{ s }}</option>{% endfor %}
+  </select>
+  <input type="search" name="q" placeholder="Search filename or source" value="{{ filters.q }}">
+  <button class="btn" type="submit">Filter</button>
+  {% if filters.category or filters.status or filters.q %}<a class="btn ghost" href="/dataset">Clear</a>{% endif %}
+</form>
+
+{% if documents %}
+<div class="doc-grid">
+  {% for d in documents %}
+  <a class="doc-card" href="/dataset/{{ d.uid }}">
+    <div class="thumb">
+      {% if d.pages and d.pages[0].thumb_path %}
+      <img loading="lazy" src="/media/{{ d.pages[0].thumb_path }}" alt="{{ d.original_name }}">
+      {% else %}
+      <span class="no-thumb">no preview</span>
+      {% endif %}
+      <span class="status-pill st-{{ d.annotation_status }}">{{ d.annotation_status }}</span>
+    </div>
+    <div class="doc-meta">
+      <b title="{{ d.original_name }}">{{ d.original_name }}</b>
+      <span>{{ category_labels.get(d.category, d.category) }}</span>
+      <span class="mono">{{ d.width or '?' }}x{{ d.height or '?' }}{% if d.page_count > 1 %} · {{ d.page_count }}p{% endif %}</span>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+
+{% if pages > 1 %}
+<div class="pager">
+  {% if page > 1 %}<a class="btn" href="/dataset?page={{ page - 1 }}&category={{ filters.category }}&status={{ filters.status }}&split={{ filters.split }}&q={{ filters.q }}">Previous</a>{% endif %}
+  <span class="mono">page {{ page }} / {{ pages }}</span>
+  {% if page < pages %}<a class="btn" href="/dataset?page={{ page + 1 }}&category={{ filters.category }}&status={{ filters.status }}&split={{ filters.split }}&q={{ filters.q }}">Next</a>{% endif %}
+</div>
+{% endif %}
+{% else %}
+<p class="empty">No documents match. Import files below to get started.</p>
+{% endif %}
+
+<section class="card" id="upload">
+  <h2>Import documents</h2>
+  <form method="post" action="/dataset/upload" enctype="multipart/form-data" class="form-grid">
+    <label class="span-2">Files (images or PDF, multiple allowed)
+      <input type="file" name="files" accept=".png,.jpg,.jpeg,.webp,.tif,.tiff,.bmp,.heic,.heif,.pdf" multiple required>
+    </label>
+    <label>Category
+      <select name="category" required>
+        <option value="auto">Auto (classify after OCR)</option>
+        {% for c in categories %}<option value="{{ c.key }}">{{ c.label }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Source name
+      <input type="text" name="source_name" placeholder="e.g. receipts import">
+    </label>
+    <label class="span-2">Source URL
+      <input type="url" name="source_url" placeholder="https://">
+    </label>
+    <label>License
+      <input type="text" name="license" placeholder="e.g. CC BY 4.0 / research use">
+    </label>
+    <label>License URL
+      <input type="url" name="license_url" placeholder="https://">
+    </label>
+    <div class="span-2"><button class="btn primary" type="submit">Import</button></div>
+  </form>
+</section>
+{% endblock %}

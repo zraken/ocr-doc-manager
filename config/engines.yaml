@@ -1,0 +1,54 @@
+# OCR engines under evaluation.
+#
+# `enabled: true` means the adapter ships and is available to the pipeline. All
+# engines here are local and open-weights; inference runs offline.
+#
+# License fields are recorded per engine AND per model: a permissive software
+# license does not automatically cover model weights.
+
+engines:
+  paddleocr:
+    display_name: PaddleOCR
+    kind: local
+    enabled: true
+    image: ocrbench-paddleocr
+    software_license: Apache-2.0
+    model_license: Apache-2.0 (PP-OCR models)
+    notes: >
+      Primary candidate. PaddleOCR 3.x with accuracy-oriented PP-OCRv5/v6 det+rec
+      models. PP-StructureV3 evaluated separately for layout and table extraction.
+    config:
+      lang: en
+      use_angle_cls: true
+      det_model_dir: /models/paddleocr
+      variant: accuracy
+
+  doctr:
+    display_name: docTR
+    kind: local
+    enabled: true
+    image: ocrbench-doctr
+    software_license: Apache-2.0
+    model_license: Apache-2.0 (docTR weights)
+    notes: >
+      PyTorch document text recognition. Tests both fast and accuracy-oriented
+      detection/recognition architecture pairs.
+    config:
+      det_arch: db_resnet50
+      reco_arch: parseq
+      assume_straight_pages: true
+
+  tesseract:
+    display_name: Tesseract 5
+    kind: local
+    enabled: true
+    image: ocrbench-tesseract
+    software_license: Apache-2.0
+    model_license: tessdata_best (Apache-2.0)
+    notes: Page segmentation modes and tessdata variants are configurable per request.
+    config:
+      lang: eng
+      psm: 6
+      psm_candidates: [3, 4, 6, 11, 12]
+      oem: 1
+

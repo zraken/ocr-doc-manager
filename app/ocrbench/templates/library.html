@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Library - Document Manager{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Document Manager</p>
+    <h1>Document library</h1>
+  </div>
+  <div class="page-actions">
+    <a class="btn" href="/inbox">Inbox</a>
+    <a class="btn" href="/dataset/export.json">Export JSON</a>
+    <a class="btn" href="/dataset/export.csv">Export CSV</a>
+  </div>
+</div>
+
+<form method="get" action="/library" class="filter-bar">
+  <input type="search" name="q" value="{{ filters.q }}" placeholder="Search OCR text, filename, or extracted fields...">
+  <select name="category">
+    <option value="">All categories</option>
+    {% for c in categories %}<option value="{{ c.key }}" {{ 'selected' if filters.category == c.key }}>{{ c.label }}</option>{% endfor %}
+  </select>
+  <select name="status">
+    <option value="">Any review status</option>
+    {% for st in ['pending', 'draft', 'needs_review', 'verified'] %}<option value="{{ st }}" {{ 'selected' if filters.status == st }}>{{ st }}</option>{% endfor %}
+  </select>
+  <button class="btn" type="submit">Search</button>
+  {% if filters.q or filters.category %}<a class="btn ghost" href="/library">Clear</a>{% endif %}
+</form>
+
+{% if rows %}
+<table class="data">
+  <thead>
+    <tr><th>Document</th><th>Category</th><th>Vendor</th><th class="num">Total</th><th>OCR</th><th>Review</th></tr>
+  </thead>
+  <tbody>
+    {% for row in rows %}
+    {% set d = row.document %}
+    {% set a = row.annotation %}
+    <tr>
+      <td><a class="link mono" href="/documents/{{ d.uid }}">{{ d.original_name }}</a></td>
+      <td>{{ category_labels.get(d.category, d.category) }}</td>
+      <td>{{ (a.fields.get('vendor_name') if a and a.fields else '') or '-' }}</td>
+      <td class="num mono">{{ (a.fields.get('total') if a and a.fields else '') or '-' }}</td>
+      <td><span class="status-pill st-{{ d.ocr_status }}">{{ d.ocr_status }}</span></td>
+      <td><span class="status-pill st-{{ d.annotation_status }}">{{ d.annotation_status }}</span></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% if pages > 1 %}
+<div class="pager">
+  {% if page > 1 %}<a class="btn" href="/library?page={{ page - 1 }}&q={{ filters.q }}&category={{ filters.category }}&status={{ filters.status }}">Previous</a>{% endif %}
+  <span class="mono">page {{ page }} / {{ pages }} ({{ total }})</span>
+  {% if page < pages %}<a class="btn" href="/library?page={{ page + 1 }}&q={{ filters.q }}&category={{ filters.category }}&status={{ filters.status }}">Next</a>{% endif %}
+</div>
+{% endif %}
+{% else %}
+<p class="empty">No documents match. Import files from the <a class="link" href="/inbox">inbox</a> or the <a class="link" href="/dataset">dataset page</a>.</p>
+{% endif %}
+{% endblock %}

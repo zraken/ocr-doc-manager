@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Login - Document Manager</title>
+<link rel="stylesheet" href="/static/app.css">
+<style>
+  .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 1rem; }
+  .login-card { width: min(380px, 100%); }
+</style>
+</head>
+<body>
+<div class="login-wrap">
+  <section class="card login-card">
+    <p class="eyebrow">Document Manager</p>
+    <h1>Sign in</h1>
+    {% if error %}<div class="notice">{{ error }}</div>{% endif %}
+    <form method="post" action="/login" class="form-grid">
+      <input type="hidden" name="next" value="{{ next }}">
+      <label>Username<input type="text" name="username" autocomplete="username" required autofocus></label>
+      <label>Password<input type="password" name="password" autocomplete="current-password" required></label>
+      <div class="span-2"><button class="btn primary" type="submit">Sign in</button></div>
+    </form>
+  </section>
+</div>
+</body>
+</html>

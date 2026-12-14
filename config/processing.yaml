@@ -1,0 +1,20 @@
+# Document processing configuration.
+#
+# OCR and extraction are separate on purpose: the engine produces raw text and
+# boxes, the extractor turns that into structured fields, and a human approves
+# the result before it counts as the document's record.
+#
+# `extractor: rules` is the deterministic implementation. A future LLM
+# extractor registers under `app/ocrbench/services/extraction.py` with the
+# same interface and is selected here without touching the pipeline.
+
+engine: doctr
+extractor: rules
+# Classify tags documents imported with the auto_classify tag (web upload
+# "Auto" category, or `import-folder --auto-classify`).
+auto_classify: true
+
+engine_options:
+  doctr:
+    det_arch: db_resnet50
+    reco_arch: parseq

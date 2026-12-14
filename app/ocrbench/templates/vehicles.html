@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Vehicles - Document Manager{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Document Manager</p>
+    <h1>Vehicle service history</h1>
+  </div>
+  <div class="page-actions">
+    <a class="btn" href="/library?category=vehicle_report">All vehicle documents</a>
+  </div>
+</div>
+<p class="hint">Service records grouped by the vehicle named in the extracted fields. Records without a vehicle name are listed as unknown; correct the vehicle in review to group them.</p>
+
+{% if groups %}
+{% for group in groups %}
+<section class="card">
+  <div class="page-head">
+    <div><h2>{{ group.vehicle }}</h2></div>
+    <span class="mono small">{{ group.documents|length }} record(s){% if group.latest_odometer %} · latest odometer {{ group.latest_odometer }}{% endif %}</span>
+  </div>
+  <table class="data">
+    <thead><tr><th>Document</th><th>Service date</th><th class="num">Odometer</th><th class="num">Service cost</th><th>Work performed</th></tr></thead>
+    <tbody>
+      {% for document, ann in group.documents %}
+      {% set f = ann.fields if ann and ann.fields else {} %}
+      <tr>
+        <td><a class="link mono" href="/documents/{{ document.uid }}">{{ document.original_name }}</a></td>
+        <td class="mono">{{ f.get('service_date') or f.get('document_date') or '-' }}</td>
+        <td class="num mono">{{ f.get('odometer_reading') or '-' }}</td>
+        <td class="num mono">{{ f.get('service_cost') or f.get('total') or '-' }}</td>
+        <td class="small">{{ f.get('work_performed') or '-' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endfor %}
+{% else %}
+<p class="empty">No vehicle service records yet. Import a vehicle report (category vehicle_report or Auto) and process it.</p>
+{% endif %}
+{% endblock %}

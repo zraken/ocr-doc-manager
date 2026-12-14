@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}{{ document.original_name }} - Document Manager{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow"><a href="/dataset">Dataset</a> / {{ category_label }}</p>
+    <h1 class="mono small-h1">{{ document.original_name }}</h1>
+  </div>
+  <div class="page-actions">
+    <span class="status-pill st-{{ document.annotation_status }}">{{ document.annotation_status }}</span>
+    <a class="btn primary" href="/dataset/{{ document.uid }}/annotate">Annotate</a>
+  </div>
+</div>
+
+<section class="detail-grid">
+  <article class="card preview-card">
+    <h2>Original</h2>
+    <div class="preview-pages">
+      {% for p in document.pages %}
+      <figure>
+        <a href="/media/{{ p.image_path }}" target="_blank" rel="noopener">
+          <img loading="lazy" src="/media/{{ p.image_path }}" alt="page {{ p.page_number }}">
+        </a>
+        <figcaption class="mono">page {{ p.page_number }} · {{ p.width }}x{{ p.height }}</figcaption>
+      </figure>
+      {% endfor %}
+    </div>
+    <p class="hint">Source: <span class="mono">{{ document.original_path }}</span> (byte-exact copy)</p>
+  </article>
+
+  <div class="stack">
+    <article class="card">
+      <h2>Metadata</h2>
+      <form method="post" action="/dataset/{{ document.uid }}/metadata" class="form-grid">
+        <label>Category
+          <select name="category">
+            {% for c in categories %}<option value="{{ c.key }}" {{ 'selected' if c.key == document.category }}>{{ c.label }}</option>{% endfor %}
+          </select>
+        </label>
+        
+        <label>Source name<input type="text" name="source_name" value="{{ document.source_name or '' }}"></label>
+        <label>License<input type="text" name="license" value="{{ document.license or '' }}"></label>
+        <label class="span-2">Source URL<input type="url" name="source_url" value="{{ document.source_url or '' }}"></label>
+        <label class="span-2">License URL<input type="url" name="license_url" value="{{ document.license_url or '' }}"></label>
+        <label class="span-2">Difficulty tags (comma separated)
+          <input type="text" name="difficulty_tags" value="{{ (document.difficulty_tags or []) | join(', ') }}" placeholder="faded, skewed, low_resolution">
+        </label>
+        <label class="span-2">Notes<textarea name="notes" rows="2">{{ document.notes or '' }}</textarea></label>
+        <div class="span-2"><button class="btn" type="submit">Save metadata</button></div>
+      </form>
+    </article>
+
+    <article class="card">
+      <h2>Technical</h2>
+      <dl class="kv">
+        <div><dt>SHA-256</dt><dd class="mono">{{ document.sha256 }}</dd></div>
+        <div><dt>Type</dt><dd class="mono">{{ document.mime }}</dd></div>
+        <div><dt>Size</dt><dd>{{ (document.size_bytes / 1024) | round(1) }} KB</dd></div>
+        <div><dt>Dimensions</dt><dd class="mono">{{ document.width or '?' }} x {{ document.height or '?' }}</dd></div>
+        <div><dt>Pages</dt><dd>{{ document.page_count }}</dd></div>
+        <div><dt>Imported</dt><dd class="mono">{{ document.imported_at.strftime('%Y-%m-%d %H:%M') if document.imported_at }}</dd></div>
+      </dl>
+    </article>
+
+    <article class="card">
+      <h2>Verified record</h2>
+      {% if latest %}
+      <dl class="kv">
+        <div><dt>Version</dt><dd class="mono">v{{ latest.version }}</dd></div>
+        <div><dt>Status</dt><dd><span class="status-pill st-{{ latest.status }}">{{ latest.status }}</span></dd></div>
+        <div><dt>Fields captured</dt><dd>{{ latest.fields | length }}</dd></div>
+        <div><dt>Line items</dt><dd>{{ latest.line_items | length }}</dd></div>
+        <div><dt>Marked unreadable</dt><dd>{{ latest.illegible_fields | length }}</dd></div>
+      </dl>
+      <p class="hint">Last edited {{ latest.created_at.strftime('%Y-%m-%d %H:%M') if latest.created_at }}</p>
+      {% else %}
+      <p class="empty">No reviewed record yet. Records must be human-entered or approved, never copied blindly from OCR output.</p>
+      {% endif %}
+      <h3>History</h3>
+      {% if annotations %}
+      <table class="data">
+        <thead><tr><th>Ver</th><th>Status</th><th>When</th><th></th></tr></thead>
+        <tbody>
+          {% for a in annotations %}
+          <tr>
+            <td class="mono">v{{ a.version }}</td>
+            <td><span class="status-pill st-{{ a.status }}">{{ a.status }}</span></td>
+            <td class="mono">{{ a.created_at.strftime('%m-%d %H:%M') if a.created_at }}</td>
+            <td><a class="link" href="/dataset/{{ document.uid }}/annotate?version={{ a.version }}">view</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="hint">Versions appear after the first save.</p>
+      {% endif %}
+    </article>
+  </div>
+</section>
+{% endblock %}
