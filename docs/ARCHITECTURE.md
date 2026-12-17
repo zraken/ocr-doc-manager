@@ -53,9 +53,10 @@ Raw payloads are retained before any extraction is derived from them.
 - Originals are immutable; derivatives and raw payloads are derived data.
 - OCR output is never used as the verified record. Extracted drafts require human
   approval (verified annotations) to become records.
-- Engines run sequentially, one model resident at a time, with cgroup memory
-  caps, offline inference (cached weights under `models/`), and host swap as
-  spike headroom. An OOM-killed engine container looks like a DNS failure to
-  the controller (dead container hostname), so check container state first
-  when items fail in bulk.
+- Default deployment: app plus docTR always resident. Optional general
+  deployment: one engine at a time via the Docker socket. Either way engines
+  have cgroup memory caps, run offline (cached weights under `models/`), and
+  benefit from host swap as spike headroom. An OOM-killed engine container
+  looks like a DNS failure to the pipeline (dead container hostname), so check
+  container state first when items fail in bulk.
 - Extraction never modifies raw OCR text; it is a projection over it.

@@ -3,9 +3,8 @@
 ## Start, stop, rebuild
 
 ```bash
-docker compose up -d                                # app (engines stay stopped)
-docker compose --profile engines create             # engine containers, once
-docker compose --profile engines build              # after engines/ changes
+docker compose up -d                                # app + docTR engine
+docker compose -f docker-compose.general.yml --profile engines build   # multi-engine setup, after engines/ changes
 docker compose build app && docker compose up -d --force-recreate app
 docker compose down                                 # stop all; data preserved
 docker compose logs -f app
@@ -17,7 +16,8 @@ and `models/` are bind-mounted. Config YAML changes need only a restart of
 the affected flow (engines.yaml is read per processing run; the app
 container restart is the safe default). `.env` changes need
 `docker compose up -d --force-recreate app` (and engine recreate for engine
-variables).
+variables). With the default compose file, recreating both services is just
+`docker compose up -d`.
 
 ## Credentials
 
@@ -55,7 +55,7 @@ periodic automated backup copied off-host. Disk usage lives mostly in
 | Symptom | Likely cause and fix |
 |---|---|
 | Items fail with "Temporary failure in name resolution" in bulk | An engine container died (usually OOM on a very large page image). Check `docker inspect` for `OOMKilled` and exit 137. Confirm swap exists and `memswap_limit: -1` in compose so containers may swap. |
-| Engine "container does not exist" | Run `docker compose --profile engines create`. Containers are removed by `compose down`. |
+| Engine "container does not exist" | With the general compose file, run `docker compose -f docker-compose.general.yml --profile engines create`. The default compose file always runs docTR alongside the app. |
 | PaddleOCR exits 132 / SIGILL | CPU has no AVX. Set the VM CPU type to `host` (Proxmox: `qm set <vmid> --cpu host`, cold reboot). |
 | PaddleOCR `ConvertPirAttribute2RuntimeAttribute` error | oneDNN run mode bug. `PADDLE_PDX_ENABLE_MKLDNN_BYDEFAULT=0` must be set (in the engine Dockerfile and adapter). |
 | Login redirect loop | Cookie clock/expiry or password changed: clear cookies, confirm `APP_PASSWORD` in `.env` matches, restart app. `/healthz` stays open for monitoring. |
@@ -67,7 +67,7 @@ periodic automated backup copied off-host. Disk usage lives mostly in
 1. `make backup` and verify the archive (above).
 2. Update code (`git pull` or rsync, excluding `data/`, `models/`, `results/`,
    `backups/`, `.env`).
-3. `docker compose build app` (plus `--profile engines build` if `engines/`
-   changed), `docker compose up -d --force-recreate app`.
+3. `docker compose up -d --build` (rebuilds app and docTR; add
+   `-f docker-compose.general.yml --profile engines build` for the optional engines).
 4. Run the test suite in a throwaway container and smoke-test login, inbox,
    and processing one document.

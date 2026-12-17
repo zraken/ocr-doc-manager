@@ -1,0 +1,158 @@
+# Optional multi-engine deployment (docTR + Tesseract + PaddleOCR).
+#
+# The default deployment is the simpler docker-compose.yml (app + docTR only).
+# Use this file only if you want the alternative OCR adapters available:
+#
+#   docker compose -f docker-compose.general.yml --profile engines create
+#   docker compose -f docker-compose.general.yml up -d
+#
+# It requires DOCKER_GID in .env (see .env.example) so the app can start and
+# stop engine containers through the Docker socket, one at a time.
+
+name: ocrbench
+
+x-common-env: &common-env
+  TZ: ${TZ:-UTC}
+
+services:
+  app:
+    build:
+      context: ./app
+      args:
+        APP_UID: ${APP_UID:-1000}
+        APP_GID: ${APP_GID:-1000}
+    image: ocrbench-app:${OCRBENCH_VERSION:-dev}
+    container_name: ocrbench-app
+    env_file:
+      - .env
+    environment:
+      <<: *common-env
+      OCRBENCH_DATA_DIR: /data
+      OCRBENCH_RESULTS_DIR: /results
+      OCRBENCH_MODELS_DIR: /models
+      OCRBENCH_CONFIG_DIR: /config
+    ports:
+      - "${APP_PORT:-8080}:8000"
+    group_add:
+      - "${DOCKER_GID:-999}"
+    volumes:
+      - ./data:/data
+      - ./results:/results
+      - ./models:/models
+      - ./config:/config:ro
+      # Engine lifecycle control (start/stop one engine at a time). This grants
+      # the app Docker API access: it is how the controller enforces sequential
+      # engine execution on a 2 vCPU host. Set ENGINE_MODE=external to avoid it.
+      - /var/run/docker.sock:/var/run/docker.sock
+    healthcheck:
+      test: ["CMD", "python", "-m", "ocrbench.healthcheck"]
+      interval: ${HEALTHCHECK_INTERVAL:-30s}
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    restart: unless-stopped
+    mem_limit: ${APP_MEM_LIMIT:-1g}
+    memswap_limit: -1
+    cpus: ${APP_CPUS:-1.0}
+    shm_size: ${APP_SHM_SIZE:-256mb}
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ---------------------------------------------------------------------------
+  # OCR engines. Created with `docker compose --profile engines create` but only
+  # started by the controller, one at a time, to conserve RAM.
+  # ---------------------------------------------------------------------------
+  engine-tesseract:
+    profiles: ["engines"]
+    build:
+      context: ./engines
+      dockerfile: tesseract/Dockerfile
+    image: ocrbench-engine-tesseract:${OCRBENCH_VERSION:-dev}
+    container_name: ocrbench-engine-tesseract
+    environment:
+      <<: *common-env
+      TESSDATA_PREFIX: /models/tessdata
+    volumes:
+      - ./data:/data:ro
+      - ./models:/models
+    mem_limit: ${TESSERACT_MEM_LIMIT:-1g}
+    memswap_limit: -1
+    cpus: ${TESSERACT_CPUS:-1.5}
+    shm_size: 256mb
+    restart: "no"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "2"
+
+  engine-doctr:
+    profiles: ["engines"]
+    build:
+      context: ./engines
+      dockerfile: doctr/Dockerfile
+    image: ocrbench-engine-doctr:${OCRBENCH_VERSION:-dev}
+    container_name: ocrbench-engine-doctr
+    environment:
+      <<: *common-env
+      DOCTR_DET_ARCH: ${DOCTR_DET_ARCH:-db_resnet50}
+      DOCTR_RECO_ARCH: ${DOCTR_RECO_ARCH:-parseq}
+    volumes:
+      - ./data:/data:ro
+      - ./models:/models
+    mem_limit: ${DOCTR_MEM_LIMIT:-3g}
+    memswap_limit: -1
+    cpus: ${DOCTR_CPUS:-2.0}
+    shm_size: 512mb
+    restart: "no"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 240s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "2"
+
+  engine-paddleocr:
+    profiles: ["engines"]
+    build:
+      context: ./engines
+      dockerfile: paddleocr/Dockerfile
+    image: ocrbench-engine-paddleocr:${OCRBENCH_VERSION:-dev}
+    container_name: ocrbench-engine-paddleocr
+    environment:
+      <<: *common-env
+      PADDLE_OCR_VERSION: ${PADDLE_OCR_VERSION:-PP-OCRv6}
+      PADDLE_OCR_LANG: en
+    volumes:
+      - ./data:/data:ro
+      - ./models:/models
+    mem_limit: ${PADDLE_MEM_LIMIT:-5g}
+    memswap_limit: -1
+    cpus: ${PADDLE_CPUS:-2.0}
+    shm_size: 512mb
+    restart: "no"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 240s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "2"

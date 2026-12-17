@@ -52,18 +52,19 @@ Rules the adapters follow:
 | Service | Model | CPU torch? | Memory limit | Notes |
 |---|---|---|---|---|
 | `engine-tesseract` | tessdata_best `eng` | n/a | 1 GB | PSM/OEM selectable per request |
-| `engine-doctr` | `db_resnet50` + `parseq` | yes | 4 GB | `crnn_vgg16_bn` pair available in the same run |
+| `engine-doctr` | `db_resnet50` + `parseq` | yes | 4 GB | `crnn_vgg16_bn` pair selectable per request (general file) |
 | `engine-paddleocr` | PP-OCRv5/v6 | n/a | 5 GB | requires AVX (see below) |
 
-Engines are declared with `profiles: ["engines"]`, so `docker compose up` does not
-start them. The controller starts one container at a time through the Docker
-socket and stops it when the engine's items are done. On a 2 vCPU host without
-swap this is not a nicety: two resident models would be killed by the OOM killer.
+In the default `docker-compose.yml` only docTR runs, always resident alongside
+the app. In `docker-compose.general.yml` the alternative engines are declared
+with `profiles: ["engines"]`, and the processing pipeline starts one container
+at a time through the Docker socket and stops it when done, which keeps small
+hosts from OOM-killing two resident models.
 
 Create the containers once:
 
 ```bash
-docker compose --profile engines create
+docker compose -f docker-compose.general.yml --profile engines create
 ```
 
 ## Model weights
@@ -104,7 +105,7 @@ Weights are downloaded on first start and cached under the bind-mounted
    Build the model at import time so a broken install fails the health check
    instead of the first document.
 3. Cache weights under `/models` (bind mount) and pin them.
-4. Add the service to `docker-compose.yml` with `profiles: ["engines"]`, a
+4. Add the service to `docker-compose.general.yml` with `profiles: ["engines"]`, a
    `mem_limit`, `memswap_limit`, `cpus` and a health check.
 5. Register it in `config/engines.yaml` with display name, licences (software and
    model weights separately) and default options.

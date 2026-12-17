@@ -10,7 +10,7 @@ say "Creating persistent directories"
 mkdir -p \
   data/originals data/processed data/records data/manifests data/db data/tmp \
   models \
-  results/raw results/metrics results/reports \
+  results/raw results/processing \
   config backups
 
 if [[ ! -f .env ]]; then
