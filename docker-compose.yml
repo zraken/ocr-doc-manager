@@ -9,7 +9,7 @@ x-common-env: &common-env
   TZ: ${TZ:-UTC}
 
 services:
-  app:
+  ocr-app:
     build:
       context: ./app
       args:
@@ -50,7 +50,7 @@ services:
         max-size: "10m"
         max-file: "3"
 
-  engine-doctr:
+  ocr-engine-doctr:
     build:
       context: ./engines
       dockerfile: doctr/Dockerfile
