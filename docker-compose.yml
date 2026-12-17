@@ -22,10 +22,6 @@ services:
         required: false
     environment:
       <<: *common-env
-      OCRBENCH_DATA_DIR: /data
-      OCRBENCH_RESULTS_DIR: /results
-      OCRBENCH_MODELS_DIR: /models
-      OCRBENCH_CONFIG_DIR: /config
     ports:
       - "${APP_PORT:-8080}:8000"
     volumes:
@@ -56,10 +52,6 @@ services:
       dockerfile: doctr/Dockerfile
     image: ocrbench-engine-doctr:${OCRBENCH_VERSION:-dev}
     container_name: ocrbench-engine-doctr
-    environment:
-      <<: *common-env
-      DOCTR_DET_ARCH: ${DOCTR_DET_ARCH:-db_resnet50}
-      DOCTR_RECO_ARCH: ${DOCTR_RECO_ARCH:-parseq}
     volumes:
       - ./data:/data:ro
       - ./models:/models

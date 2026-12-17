@@ -47,5 +47,5 @@ for _ in $(seq 1 60); do
   sleep 2
 done
 
-echo "Container did not become healthy in time. Check: docker compose logs app" >&2
+echo "Container did not become healthy in time. Check: docker compose logs ocr-app" >&2
 exit 1

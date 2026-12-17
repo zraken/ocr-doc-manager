@@ -7,7 +7,7 @@ docker compose up -d                                # app + docTR engine
 docker compose -f docker-compose.general.yml --profile engines build   # multi-engine setup, after engines/ changes
 docker compose build app && docker compose up -d --force-recreate app
 docker compose down                                 # stop all; data preserved
-docker compose logs -f app
+docker compose logs -f ocr-app
 curl http://localhost:8080/healthz
 ```
 

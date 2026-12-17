@@ -25,6 +25,8 @@ engines:
 
   doctr:
     display_name: docTR
+    service: ocr-engine-doctr
+    container: ocrbench-engine-doctr
     kind: local
     enabled: true
     image: ocrbench-doctr

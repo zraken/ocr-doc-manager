@@ -51,11 +51,11 @@ docker compose down
 
 ```bash
 # Import documents (web UI /dataset and /inbox work too; "Auto" classifies later)
-docker compose exec app python -m ocrbench.cli import-folder \
+docker compose exec ocr-app python -m ocrbench.cli import-folder \
   --path /data/tmp/inbox --category auto
 
 # OCR + classify + extract everything pending
-docker compose exec app python -m ocrbench.cli process --pending --classify
+docker compose exec ocr-app python -m ocrbench.cli process --pending --classify
 ```
 
 Then review drafts in `/inbox`, search in `/library`, and browse service

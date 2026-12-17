@@ -21,10 +21,10 @@ down:
 	docker compose down
 
 restart:
-	docker compose restart app
+	docker compose restart ocr-app
 
 logs:
-	docker compose logs -f --tail=100 app
+	docker compose logs -f --tail=100 ocr-app
 
 health:
 	@docker inspect --format '{{.State.Status}} {{.State.Health.Status}}' ocrbench-app
@@ -40,7 +40,7 @@ restore:
 	@bash scripts/restore.sh $(ARGS)
 
 shell:
-	docker compose exec app bash
+	docker compose exec ocr-app bash
 
 clean:
 	docker compose down -v
